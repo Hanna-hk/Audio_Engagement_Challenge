@@ -73,19 +73,6 @@ Audio_Engagement_Challenge/
 ├── requirements.txt
 └── setup.py
 ```
-
----
-
-## Limitations
-
-- **Windows-specific paths:** `src/components/data_ingestion.py` uses backslash paths (`notebook\data\train.csv`, `notebook\data\test.csv`), which will fail on Linux/macOS unless updated to `os.path.join` or forward slashes.
-- **Missing dependencies in `requirements.txt`:** `dill` (used in `src/utils.py`) and `lightgbm`, `xgboost`, `catboost` (used in `notebook/Model.ipynb`) are not listed in `requirements.txt` and must be installed separately.
-- **Production model scope:** While `Model.ipynb` benchmarks gradient boosting models (`LightGBM`, `XGBoost`, `CatBoost`), the automated `src/` pipeline only tunes and ensembles `RandomForestRegressor`.
-- **Single-model tuning budget:** `RandomizedSearchCV` runs with `n_iter=8` and `cv=3` for speed, which may leave further RMSE improvements unexplored.
-- **Hardcoded submission indexing:** Test prediction IDs start at `750000` and overwrite `artifacts/sample_submission.csv` directly rather than reading IDs from `test.csv` or writing to a separate output file.
-- **Label encoding on nominal features:** `LabelEncoder` imposes an arbitrary numeric order on unordered categories like `Podcast_Name` and `Genre`.
-- **No license file:** No `LICENSE` is currently defined in the repository.
-
 ---
 
 ## How to Run
