@@ -201,6 +201,12 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
+
+notebook/data/
+artifacts/
+notebook/saved_models/
+logs/
+
 # Marimo
 marimo/_static/
 marimo/_lsp/
