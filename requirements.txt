@@ -5,4 +5,4 @@ matplotlib
 scikit-learn
 scipy
 seaborn
--e .
+dill
