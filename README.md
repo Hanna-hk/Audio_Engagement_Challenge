@@ -149,8 +149,6 @@ python -m src.components.data_ingestion
 
 This runs all four steps, prints the validation RMSE, and saves the predictions. Training 30 forests on 750,000 rows takes a while.
 
-> **Windows paths.** The ingestion code currently reads files with Windows-style paths (`notebook\data\train.csv`). On Linux or macOS, change them to `notebook/data/train.csv` in `data_ingestion.py`, or use `os.path.join`.
-
 ## Output files
 
 After a run, the folder `artifacts/` contains:
