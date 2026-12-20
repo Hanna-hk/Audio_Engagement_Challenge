@@ -128,7 +128,6 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 
 ```bash
 pip install -r requirements.txt
-pip install dill
 ```
 
 For the notebook `Model.ipynb` you also need:
