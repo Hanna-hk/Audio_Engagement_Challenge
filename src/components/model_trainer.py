@@ -1,3 +1,9 @@
+"""Model training step: tune a Random Forest, build an ensemble, make predictions.
+
+The final prediction is the average of 30 Random Forests. They share the same
+settings (found by `evaluate_best`) and differ only in their random seed.
+"""
+
 import os
 import sys
 from dataclasses import dataclass
@@ -8,7 +14,6 @@ import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
 import joblib
-import os
 import gc
 
 from src.exception import CustomException
@@ -17,19 +22,55 @@ from src.logger import logging
 from src.utils import evaluate_best
 from sklearn.model_selection import train_test_split
 
+
 @dataclass
 class PredictionsConfig:
+    """Output locations for the training step.
+
+    Attributes:
+        sample_submission_path: Where the test predictions are saved (CSV).
+        config_dir: Folder for the saved model settings (`.joblib` files).
+    """
+
     sample_submission_path: str=os.path.join('artifacts', "sample_submission.csv")
     config_dir: str = 'artifacts/configs'
+
+
 class ModelTrainer:
+    """Trains the Random Forest ensemble and saves the test predictions."""
+
     def __init__(self):
+        """Create the trainer with its default configuration."""
         self.prediction_config=PredictionsConfig()
+
     def initiate_model_trainer(self, train, test):
+        """Tune the model, measure the validation error and predict the test set.
+
+        Steps:
+            1. Find the best Random Forest settings with `evaluate_best`.
+            2. Save these settings and 30 random seeds to `config_dir`.
+            3. Check quality: train the ensemble on 80% of the training data
+               and compute RMSE on the other 20%.
+            4. Train the ensemble on all training data, predict the test set
+               and save the predictions to a CSV file.
+
+        Args:
+            train: Processed training data (DataFrame). It must contain the
+                columns `id` and `Listening_Time_minutes` (the target).
+            test: Processed test data (DataFrame). It must contain the
+                column `id`.
+
+        Returns:
+            The RMSE on the validation split (lower is better).
+
+        Raises:
+            CustomException: If any step fails.
+        """
         try:
             logging.info("Splitting training and test input data")
-            print(type(train))
             X_train = train.drop(['id', 'Listening_Time_minutes'], axis=1)
             y_train = train['Listening_Time_minutes']
+            test_ids = test['id'].to_numpy()
             X_test = test.drop('id', axis=1)
             best_params = evaluate_best(X_train, y_train)
             # Creating one base config
@@ -65,17 +106,34 @@ class ModelTrainer:
             
             prediction = self.model_prediction(X_train, y_train, X_test, models_dir)
             results = pd.DataFrame({
-                    'id': range(750000, 750000 + len(prediction)),
+                    'id': test_ids,
                     'Listening_Time_minutes': prediction
             })
 
             results.to_csv(self.prediction_config.sample_submission_path, index=False, float_format='%.3f')
-            logging.info("Predictions were saved in predictions.csv")
+            logging.info(f"Predictions were saved in {self.prediction_config.sample_submission_path}")
             return rmse
         except Exception as e:
             raise CustomException(e, sys)
         
     def model_prediction(self, X_train, y_train, X_test, models_dir):
+        """Train every forest of the ensemble and average their predictions.
+
+        The settings are read from `models_dir`: `base_config.joblib` has the
+        shared parameters and `model_<i>.joblib` has the seed of each forest.
+        The forests are trained one by one and deleted right after predicting
+        to save memory.
+
+        Args:
+            X_train: Training features.
+            y_train: Training target.
+            X_test: Features to predict.
+            models_dir: Folder with the saved model settings.
+
+        Returns:
+            A NumPy array with the mean prediction of all forests, one value
+            per row of `X_test`.
+        """
         predictions = []
         model_files = []
         logging.info("Reading model configs")
