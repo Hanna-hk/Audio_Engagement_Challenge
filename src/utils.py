@@ -1,3 +1,5 @@
+"""Helper functions: save and load objects, and tune the Random Forest."""
+
 import os
 import sys
 import dill
@@ -12,6 +14,19 @@ from sklearn.model_selection import RandomizedSearchCV
 from scipy.stats import randint
 
 def save_object(file_path, obj):
+    """Save a Python object to a file.
+
+    The folder is created if it does not exist. The object is written with
+    `dill`, which can store more kinds of objects than the standard `pickle`
+    (for example a fitted scikit-learn pipeline with custom classes).
+
+    Args:
+        file_path: Where to save the file, for example `artifacts/preprocessor.pkl`.
+        obj: The object to save.
+
+    Raises:
+        CustomException: If the file cannot be written.
+    """
     try:
         dir_path=os.path.dirname(file_path)
 
@@ -22,7 +37,24 @@ def save_object(file_path, obj):
 
     except Exception as e:
         raise CustomException(e, sys)
+
+
 def evaluate_best(X_tr, y_tr):
+    """Find good settings for a Random Forest with a random search.
+
+    It tries 8 random combinations of `n_estimators` (50-199), `max_depth`
+    (10, 15 or no limit), `min_samples_split` (2-9) and `max_features`
+    ("sqrt" or "log2"). Each combination is checked with 3-fold
+    cross-validation and scored with the default regression score (R squared).
+
+    Args:
+        X_tr: Training features.
+        y_tr: Training target.
+
+    Returns:
+        A dictionary with the best settings, ready to pass to
+        `RandomForestRegressor(**params)`.
+    """
     logging.info("Starting evaluation of the best parameters")
     param_dist = {
         'n_estimators': randint(50, 200),
@@ -41,7 +73,24 @@ def evaluate_best(X_tr, y_tr):
     best_rf_params = random_search.best_params_
     logging.info("Evaluated best params for model")
     return best_rf_params
+
+
 def load_object(file_path):
+    """Load a Python object that was saved with `save_object`.
+
+    Only load files that you created yourself. Files made with `dill` (like
+    `pickle`) can run code when they are loaded, so a file from an unknown
+    source is not safe.
+
+    Args:
+        file_path: Path to the saved file.
+
+    Returns:
+        The loaded object.
+
+    Raises:
+        CustomException: If the file is missing or cannot be read.
+    """
     try:
         with open(file_path, "rb") as file_obj:
             return dill.load(file_obj)
